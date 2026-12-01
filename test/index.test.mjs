@@ -293,6 +293,63 @@ test("invalid allowlist patterns and reasons exit with status two", async () => 
   assert.match(reasonResult.stderr, /allowlist\[0\]\.reason must be a non-empty string/);
 });
 
+test("cli baseline suppresses known findings and fails on new ones", async () => {
+  const root = await fixture({
+    "src/page.tsx": `<h1>Welcome</h1>\n`,
+  });
+  const initial = runCli(root, ["--json"]);
+  assert.equal(initial.status, 1);
+  await writeFile(join(root, "baseline.json"), initial.stdout);
+  const known = runCli(root, ["--baseline", "baseline.json"]);
+  assert.equal(known.status, 0);
+  assert.match(known.stderr, /1 known localization finding\(s\) suppressed/);
+  assert.match(known.stdout, /Localization audit passed/);
+  await writeFile(join(root, "src/other.tsx"), `<h1>Checkout</h1>\n`);
+  const changed = runCli(root, ["--baseline", "baseline.json", "--json"]);
+  assert.equal(changed.status, 1);
+  const remaining = JSON.parse(changed.stdout);
+  assert.deepEqual(remaining.map((item) => item.path), ["src/other.tsx"]);
+  assert.match(changed.stderr, /1 known localization finding\(s\) suppressed/);
+  const noFix = runCli(root, ["--baseline", "baseline.json", "--fix"]);
+  assert.equal(noFix.status, 2);
+  assert.match(noFix.stderr, /--fix and --baseline are mutually exclusive/);
+});
+
+test("cli rejects a malformed baseline", async () => {
+  const root = await fixture({
+    "src/page.tsx": `<h1>Welcome</h1>\n`,
+    "baseline.json": "{}",
+  });
+  const object = runCli(root, ["--baseline", "baseline.json"]);
+  assert.equal(object.status, 2);
+  assert.match(object.stderr, /baseline must be a JSON array/);
+  await writeFile(join(root, "baseline.json"), '{not json');
+  const malformed = runCli(root, ["--baseline", "baseline.json"]);
+  assert.equal(malformed.status, 2);
+  assert.match(malformed.stderr, /invalid baseline file/);
+  const missing = runCli(root, ["--baseline", "missing.json"]);
+  assert.equal(missing.status, 2);
+  assert.match(missing.stderr, /baseline file not found/);
+});
+
+test("cli markdown prints a table and escapes cell content", async () => {
+  const root = await fixture({
+    "src/page.tsx": `<h1>Save | close</h1>\n`,
+  });
+  const result = runCli(root, ["--markdown"]);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /\| File \| Line \| Kind \| Message \|/);
+  assert.match(result.stdout, /src\/page\.tsx/);
+  assert.match(result.stdout, /Save \\\| close/);
+  const clean = await fixture({ "src/page.tsx": `<h1>{translate("ui.welcome")}</h1>\n` });
+  const empty = runCli(clean, ["--markdown"]);
+  assert.equal(empty.status, 0);
+  assert.match(empty.stdout, /No localization findings/);
+  const conflict = runCli(root, ["--markdown", "--json"]);
+  assert.equal(conflict.status, 2);
+  assert.match(conflict.stderr, /mutually exclusive/);
+});
+
 test("cli sarif prints one SARIF 2.1.0 document", async () => {
   const root = await fixture({
     "src/page.tsx": `<button aria-label="Close">Save</button>\n`,
@@ -343,5 +400,5 @@ test("json and sarif output flags are mutually exclusive", async () => {
   const root = await fixture({ "src/page.tsx": `<h1>Welcome</h1>\n` });
   const result = runCli(root, ["--json", "--sarif"]);
   assert.equal(result.status, 2);
-  assert.match(result.stderr, /--json and --sarif are mutually exclusive/);
+  assert.match(result.stderr, /mutually exclusive/);
 });

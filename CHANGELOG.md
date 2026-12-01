@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-03
+
+### Added
+
+- `--baseline FILE` suppresses findings already listed in a previous `--json`
+  run. Entries match by path, kind and message; duplicates are counted. The
+  exit code reflects only the remaining findings, so an adopted repository can
+  gate on new drift. The flag cannot be combined with `--fix`.
+- `--markdown` prints a Markdown findings table for a job summary or a pull
+  request comment. A clean run prints `No localization findings.`
+- The command rejects more than one output format with a single message.
+
+### Changed
+
+- The GitHub Action example uses the canonical repository casing and the
+  current `v0.3.0` tag.
+
 ## [0.2.0] - 2026-10-13
 
 ### Added

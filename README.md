@@ -10,7 +10,9 @@ Fail a build when customer-visible text bypasses translation keys.
 - Annotates findings with `--fix` so an adopted codebase can go green and
   triage the annotated debt.
 - Suppresses reviewed message text through an allowlist.
-- Prints text lines, JSON, or one SARIF 2.1.0 document.
+- Suppresses known findings with a baseline file, so an adopted repository
+  fails only on new drift.
+- Prints text lines, JSON, one SARIF 2.1.0 document, or a Markdown table.
 - Runs as a CLI, an npm package, or a GitHub Action.
 - Pairs with [localize](https://github.com/m1chlcz/localize) for the workbook and ARB side.
 
@@ -30,12 +32,15 @@ npx localization-drift --root app --root components
 npx localization-drift --fix
 npx localization-drift --json
 npx localization-drift --sarif > localization-drift.sarif
+npx localization-drift --markdown >>"$GITHUB_STEP_SUMMARY"
+npx localization-drift --baseline localization-baseline.json
 ```
 
 The output is one line per finding: `path:line: kind: message`. The exit code
-is 1 for findings and 2 for a usage or configuration error. `--json` and
-`--sarif` are mutually exclusive. Combined with `--fix`, they print the
-findings that remain after the fix.
+is 1 for findings and 2 for a usage or configuration error. `--json`,
+`--sarif` and `--markdown` are mutually exclusive. Combined with `--fix`, they
+print the findings that remain after the fix. `--baseline` cannot be combined
+with `--fix`.
 
 ## Fix
 
@@ -63,6 +68,39 @@ document has one run, the driver name is `localization-drift`, the version
 comes from `package.json`, and the information URI comes from the `repository`
 field. Every finding becomes one `error` result with a rule id, the message
 text, and the file and line. The exit codes do not change.
+
+## Baseline
+
+Adopt the audit in a repository that already has drift without annotating
+every line. Save the current findings once, commit the file, and gate on the
+baseline:
+
+```sh
+npx localization-drift --json > localization-baseline.json
+npx localization-drift --baseline localization-baseline.json
+```
+
+A finding that matches a baseline entry by path, kind and message is
+suppressed. A new finding still fails the run, and a fixed finding simply
+disappears. Duplicate findings are counted, so two identical messages in one
+file need two baseline entries. The summary line on stderr reports how many
+known findings were suppressed, and `--json`, `--sarif` and `--markdown` see
+only the remaining findings.
+
+The baseline is a plain `--json` array. It is safe to edit by hand and review
+in a pull request.
+
+## Markdown
+
+`--markdown` prints a table for `$GITHUB_STEP_SUMMARY` or a pull-request
+comment:
+
+```sh
+npx localization-drift --markdown >>"$GITHUB_STEP_SUMMARY"
+```
+
+The table has one row per remaining finding. A clean run prints
+`No localization findings.` and exits with code 0.
 
 ## Configuration
 
@@ -128,7 +166,7 @@ annotate it.
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: m1chlcz/localization-drift@v0.1.0
+- uses: M1chlCZ/localization-drift@v0.3.0
   with:
     args: --root app
 ```
