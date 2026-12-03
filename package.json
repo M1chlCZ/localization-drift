@@ -1,6 +1,6 @@
 {
   "name": "localization-drift",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Fail a build when customer-visible text bypasses translation keys.",
   "type": "module",
   "license": "MIT",
@@ -8,7 +8,7 @@
     "type": "git",
     "url": "git+https://github.com/M1chlCZ/localization-drift.git"
   },
-  "homepage": "https://github.com/m1chlcz/localization-drift",
+  "homepage": "https://github.com/M1chlCZ/localization-drift",
   "bugs": "https://github.com/m1chlcz/localization-drift/issues",
   "keywords": [
     "i18n",
