@@ -185,6 +185,9 @@ npm ci
 npm test
 ```
 
+The scanner uses the TypeScript 6.x compiler API. TypeScript 7 removed that
+API, so the canary tracks the latest 6.x release until the parser is migrated.
+
 ## License
 
 MIT. See `LICENSE`.

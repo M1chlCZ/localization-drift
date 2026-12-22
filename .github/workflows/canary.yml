@@ -25,7 +25,7 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Install latest dependencies
-        run: npm install --no-save --package-lock=false typescript@latest
+        run: npm install --no-save --package-lock=false typescript@6
       - name: Typecheck
         run: npm run typecheck --if-present
       - name: Test
